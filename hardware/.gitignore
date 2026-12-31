@@ -1,0 +1,5 @@
+# KiCad and Kelvin local files
+.history/
+*.kicad_prl
+*-backups/
+~*.lck

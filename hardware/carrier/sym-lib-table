@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "BayuPandu") (type "KiCad") (uri "${KIPRJMOD}/libs/BayuPandu.kicad_sym") (options "") (descr "Parts created in Kelvin"))
+)
