@@ -18,6 +18,15 @@ on real parts yet.
 - Run one wire from the ESP32's 3V3 to the breadboard's red rail and one from GND to
   the blue rail. On some breadboards the rails are split in the middle.
 
+- **One breadboard is enough for everything except the buttons and buzzer.** The ESP32
+  board is so wide that only one side keeps a free row of holes. Keep the side with 3V3,
+  D21 and D22 free; the OLED, sensors, GPS and microSD all connect there. The buttons and
+  buzzer are on the other side and need a second breadboard, with the ESP32 bridging both.
+- The kit has 10 male-to-male wires, just enough for the OLED and BMP280. Everything on
+  the first breadboard takes 26.
+- Hole by hole positions are in [breadboard-3d-handoff.md](breadboard-3d-handoff.md),
+  written so that Claude can draw them in 3D.
+
 ## Wiring
 
 | Part | Pin on the part | ESP32 | Notes |
@@ -72,8 +81,9 @@ monitor lists what it finds at start, and prints a line every second.
 
 1. **ESP32 alone.** The monitor says `BayuPandu ... starter kit build`.
 2. **OLED.** The scan lists `0x3C OLED`, and the screen shows `NO BAROMETER`.
-3. **BMP280.** The scan lists `0x76` or `0x77`. Press ENTER (or touch pin 25 to GND) to set
-   the height to zero, then lift the sensor by a metre: it should show about `+1.0m`.
+3. **BMP280.** The scan lists `0x76` or `0x77`. The height
+   starts at zero a few seconds after start; the EN button on the ESP32 restarts it. Lift
+   the sensor by a metre: it should show about `+1.0m`.
 4. **Buzzer.** One beep at start, then faster, higher beeps as you lift the sensor.
 5. **Buttons.** UP and DOWN change the page, ENTER sets the height to zero, CANCEL turns
    the sound off and on.

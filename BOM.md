@@ -17,6 +17,8 @@ Shopee prices seen on 2027-01-01, some with a voucher.
 | Motion sensor | GY-521 (MPU-6050) | 16,392 | Pins probably need soldering. Power from 3V3. |
 | GPS | GY-NEO6MV2 (NEO-6M) with antenna | 67,088 | Pins probably need soldering. |
 | microSD module | small 6-pin module | 3,772 | Looks like the **3.3 V** type: power from 3V3, never 5V. Check for a regulator chip when it arrives. |
+| Second breadboard, 830 points | | | For the buttons and buzzer: the ESP32 is too wide to leave holes free on both sides of one. |
+| Male-to-male wires, pack of 40 | | | The kit has 10; the full wiring takes more than 26. |
 | microSD card | 32 GB or smaller, FAT32 | | |
 | Soldering iron and solder | | | For the module pins. |
 
