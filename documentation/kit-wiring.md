@@ -24,8 +24,9 @@ on real parts yet.
   buzzer are on the other side and need a second breadboard, with the ESP32 bridging both.
 - The kit has 10 male-to-male wires, just enough for the OLED and BMP280. Everything on
   the first breadboard takes 26.
-- Hole by hole positions are in [breadboard-3d-handoff.md](breadboard-3d-handoff.md),
-  written so that Claude can draw them in 3D.
+- Hole by hole positions are in [breadboard-3d-handoff.md](breadboard-3d-handoff.md).
+  [breadboard-3d.html](breadboard-3d.html) draws them in 3D, step by step, with a checklist:
+  download it and open it in a browser (it needs internet for the 3D library).
 
 ## Wiring
 

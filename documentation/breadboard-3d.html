@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breadboard wiring in 3D</title>
+<meta name="claude:search" content="Interactive 3D breadboard wiring guide for an ESP32 with OLED, BMP280, MPU6050, GPS, microSD, buttons and a buzzer. Pick a step, rotate and zoom the board, tap a wire to see its two holes, tick wires off a checklist, and swap a module's pin order. Green road-sign look with a white breadboard. Also: wiring diagram, circuit layout, Fritzing-style drawing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light;--green:#00613f;--deep:#00452d;--ink:#10201a;--soft:#4b5b54;--line:#d3ddd7;--paper:#fff;--mat:#b5cfc0;--warn:#ffc20e;--warnink:#111}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--green);color:var(--ink);font:16px/1.45 Overpass,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+#app{height:100%;display:grid;grid-template:auto auto minmax(0,1fr) auto minmax(0,40%)/minmax(0,1fr)}
+#app.big{grid-template-rows:auto auto minmax(0,1fr) auto auto}#app.big #panel{display:none}
+#side{display:flex;flex-direction:column;background:var(--paper);overflow:hidden}
+header{background:var(--green);color:#fff;padding:6px 12px 8px}
+.bar{display:flex;align-items:center;gap:8px;min-height:36px}
+h1{font-size:20px;font-weight:900;line-height:1.05;margin:0;flex:1}
+claude-header,claude-share,claude-comment,claude-people{--claude-color:#fff;--claude-background:transparent}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:4px}
+#steps button{border:2px solid #fff;background:transparent;color:#fff;border-radius:6px;min-height:46px;padding:3px 2px;line-height:1.1;font-size:13px;font-weight:600}
+#steps b{display:block;font-size:15px;font-weight:900}
+#steps [aria-pressed=true]{background:#fff;color:var(--green)}
+
+#scene{position:relative;background:var(--mat);overflow:hidden}
+#scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;border-radius:4px;padding:2px 6px 0;font-size:13px;font-weight:800;line-height:18px;background:var(--green);color:#fff}
+.tag::after{content:'';position:absolute;left:50%;top:100%;width:2px;margin-left:-1px;height:var(--d,0px);background:var(--green)}
+.tag.end::after{background:var(--ink)}
+.tag.end{background:#fff;color:var(--ink);border:2px solid var(--ink);font-size:15px;line-height:19px}
+.tag.end small{font-size:13px;font-weight:600}
+#tools,#look{background:var(--mat);padding:5px 8px;display:flex;gap:6px}
+#tools button{flex:1 1 auto}
+#tools button,#look button{background:#fff;border:2px solid var(--green);color:var(--green);border-radius:6px;min-height:44px;padding:4px 10px;font-size:14px;font-weight:800}
+#tools [aria-pressed=true]{background:var(--green);color:#fff}
+#look{overflow-x:auto;scrollbar-width:none}
+#look button{flex:none}
+#info{flex:none;background:#dcefe4;border-bottom:2px solid var(--green);padding:8px 12px}
+#info .t{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900;line-height:1.15}
+#info p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+#info .r{display:flex;gap:6px;margin-top:6px}
+#info .r button{flex:1;min-height:44px;border:2px solid var(--green);background:#fff;color:var(--green);border-radius:6px;font-weight:800;font-size:14px;padding:2px 6px;line-height:1.1}
+#info .r .go{background:var(--green);color:#fff}
+#info .x{margin:-8px -8px -8px auto;width:44px;height:44px;border:0;background:none;font-size:24px;font-weight:600;line-height:1}
+#hint{flex:none;font-size:14px;font-weight:600;color:var(--green);padding:8px 16px 0}
+.sw{flex:none;width:26px;height:12px;border-radius:6px;border:2px solid var(--ink)}
+#fail{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-weight:600}
+
+#panel{flex:1;overflow-y:auto;padding:12px 16px 32px;overscroll-behavior:contain}
+#panel h2{font-size:20px;font-weight:900;line-height:1.1;margin:22px 0 6px}
+#panel h3{font-size:16px;font-weight:800;margin:16px 0 2px}
+#panel p{margin:4px 0;max-width:66ch}
+.small{font-size:14px;color:var(--soft)}
+.warn{background:var(--warn);color:var(--warnink);border-radius:8px;padding:10px 12px;font-weight:600;font-size:15px;line-height:1.35}
+.warn ul{margin:0;padding-left:18px}.warn li+li{margin-top:3px}
+.warn+.warn{margin-top:8px}
+#safe{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px}#safe ul{flex:1 1 210px}#safe.s li+li{display:none}#safe.s ul{list-style:none;padding:0}
+#fold,#jump{min-height:44px;border:2px solid var(--warnink);background:none;border-radius:6px;font-weight:800;font-size:14px;padding:2px 10px;margin-left:auto}
+#names{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px;padding:8px 12px}#names span{flex:1 1 190px}
+.warn label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:800}
+.first{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
+#prog{font-weight:800;color:var(--green);white-space:nowrap}
+#list{list-style:none;margin:6px 0 0;padding:0;border-top:2px solid var(--ink)}
+#list li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#list li.on{background:#dcefe4}
+#list li.done .w b{text-decoration:line-through;text-decoration-thickness:2px}
+#list label{flex:none;width:44px;min-height:52px;display:grid;place-items:center}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--green);margin:0;flex:none}
+.w{flex:1;display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;padding:6px 0 6px 4px;min-height:52px}
+.w b{display:block;font-weight:800;line-height:1.2}
+.w span span{display:block;font-size:14px;color:var(--soft);line-height:1.25}
+.pins{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin:6px 0}
+.pins button{border:2px solid var(--green);background:#fff;border-radius:6px;min-height:52px;padding:2px 0;font-weight:800;font-size:14px;line-height:1.2}
+.pins small{display:block;font-weight:600;font-size:13px;color:var(--soft)}
+.pins [aria-pressed=true]{background:var(--green);color:#fff}.pins [aria-pressed=true] small{color:#fff}
+.pins.many button{font-size:13px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.btn{border:2px solid var(--green);background:#fff;color:var(--green);border-radius:6px;min-height:44px;padding:4px 12px;font-weight:800;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+select{min-height:44px;border:2px solid var(--green);border-radius:6px;background:#fff;padding:0 8px;font-weight:600;max-width:100%}
+#hint.msg{background:#dcefe4;font-weight:800;padding:8px 16px;border-bottom:2px solid var(--green)}
+@media(min-width:900px){
+ #app,#app.big{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr) 400px}
+ #app.big{grid-template-columns:minmax(0,1fr) 0}
+ header{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:8px 16px}
+ #steps{margin:0}
+ #tools,#scene,#look{grid-column:1}#tools{justify-content:flex-end}#tools button{flex:none}
+ #side{grid-column:2;grid-row:2/5}
+}
+@media(max-height:600px) and (max-width:899px){#app{grid-template-rows:auto auto minmax(0,1fr) auto minmax(0,36%)}#info p{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <div class="bar"><h1>Breadboard wiring</h1><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></div>
+  <nav id="steps" aria-label="Step"></nav>
+ </header>
+ <div id="tools">
+  <button id="bTop" aria-pressed="false">Top view</button>
+  <button id="bHide" aria-pressed="false">Hide modules</button>
+  <button id="bBig" aria-pressed="false">Bigger</button>
+ </div>
+ <main id="scene">
+  <div id="tags" aria-hidden="true"></div>
+  <p id="fail">Loading the 3D drawing…</p>
+ </main>
+ <div id="look" role="group" aria-label="Zoom to a part"></div>
+ <div id="side">
+ <section id="info" hidden aria-live="polite"></section>
+ <div id="hint" role="status">Drag to turn, pinch to zoom, tap a wire or a hole.</div>
+ <aside id="panel" aria-label="Wires and notes">
+  <div class="warn" id="safe"><ul>
+   <li>Unplug USB before changing any wire.</li>
+   <li>Nothing connects to VIN. Everything runs from 3V3.</li>
+   <li>Check VCC and GND twice before plugging in: swapping them kills modules.</li>
+   <li>The GPS and MPU6050 pins must be soldered first. Loose pins do not work.</li>
+  </ul><button id="fold"></button></div>
+  <div id="gate" class="warn" hidden>
+   Stop: is your microSD module the 3.3 V type? One with a regulator chip (often marked AMS1117) needs 5 V and will not work here. Wire this step only when you are sure.
+   <label><input type="checkbox" id="sdok"> Checked: mine is the 3.3 V type</label>
+  </div>
+  <div class="first"><h2 id="title"></h2><span id="prog"></span></div>
+  <p id="intro" class="small"></p>
+  <div id="names" class="warn"><span>Match the NAMES printed on your module, not the position.</span><button id="jump">Check pin order</button></div>
+  <ul id="list"></ul>
+  <div id="order"></div>
+  <div id="extra">
+   <h2>Compare with your parts</h2>
+   <h3>ESP32</h3>
+   <p>Count the pins on one long side. This drawing is for <b>15</b>. If you count 19, stop: the columns will be different.</p>
+   <h3>Power rails</h3>
+   <p>Follow the colour of the line, not the position. Which rail is closer to row a on your board?</p>
+   <select id="rail"><option value="red">Red (+) is closer to row a</option><option value="blue">Blue (−) is closer to row a</option></select>
+   <p class="small">All holes along one rail are joined, so any free hole works. The drawing uses the closest one. In step 1, stay left of column 29: some rails are split near column 31, and step 2 uses column 29 for the bridge.</p>
+   <h3>Checks on this drawing</h3>
+   <div id="checks" class="small"></div>
+   <p><button class="btn" id="clear">Clear all ticks</button></p>
+  </div>
+ </aside>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- 1. The wiring, copied from documentation/breadboard-3d-handoff.md ---------- */
+const P = 2.54;
+const ROW = {a:0,b:2.54,c:5.08,d:7.62,e:10.16,f:17.78,g:20.32,h:22.86,i:25.4,j:27.94};
+const colX = c => (c-1)*P;
+const ESP_B = ['3V3','GND','D15','D2','D4','RX2','TX2','D5','D18','D19','D21','RX0','TX0','D22','D23'];
+const ESP_J = ['VIN','GND','D13','D12','D14','D27','D26','D25','D33','D32','D35','D34','VN','VP','EN'];
+const COLOURS = {red:'#e0261f',black:'#1c1f1e',blue:'#1763e6',yellow:'#ffd21a',green:'#1fa844',white:'#ffffff',orange:'#ff7a14',purple:'#8b35c9',grey:'#8d9694',brown:'#84502a'};
+const MODULES = {
+  oled:{name:'OLED',long:'OLED 0.96"',step:1,w:27,d:27,col:23,pins:['GND','VCC','SCL','SDA'],pcb:'#1746a8'},
+  bmp:{name:'BMP280',long:'BMP280 barometer',step:1,w:12,d:15,col:32,pins:['VCC','GND','SCL','SDA'],pcb:'#6a2c91'},
+  mpu:{name:'MPU6050',long:'MPU6050 motion sensor',step:2,w:21,d:16,col:38,pins:['VCC','GND','SCL','SDA','XDA','XCL','AD0','INT'],pcb:'#1746a8'},
+  gps:{name:'GPS',long:'GPS NEO-6M',step:3,w:26,d:36,col:50,pins:['VCC','RX','TX','GND'],pcb:'#1746a8'},
+  sd:{name:'microSD',long:'microSD module',step:4,w:18,d:24,col:58,pins:['3V3','CS','MOSI','CLK','MISO','GND'],pcb:'#1746a8'}
+};
+/* An end is [row, column] on the ESP32 side, [row, module, pin name] on a module
+   (so it follows the pin when the order is swapped), or {rail, col?, max?}. */
+const red = o => ({rail:'red',...o}), blue = o => ({rail:'blue',...o});
+const WIRES = [
+  [1,1,'3V3',['a',1],red({max:28}),'red'],
+  [2,1,'GND',['a',2],blue({max:28}),'black'],
+  [3,1,'GND',['c','oled','GND'],blue({max:28}),'black'],
+  [4,1,'3V3',['c','oled','VCC'],red({max:28}),'red'],
+  [5,1,'3V3',['c','bmp','VCC'],red({max:28}),'red'],
+  [6,1,'GND',['c','bmp','GND'],blue({max:28}),'black'],
+  [7,1,'SDA',['a',11],['a','oled','SDA'],'blue'],
+  [8,1,'SCL',['a',14],['a','oled','SCL'],'yellow'],
+  [9,1,'SDA',['b','oled','SDA'],['a','bmp','SDA'],'blue'],
+  [10,1,'SCL',['b','oled','SCL'],['a','bmp','SCL'],'yellow'],
+  [11,2,'3V3',red({col:29}),red({col:34}),'red'],
+  [12,2,'GND',blue({col:29}),blue({col:34}),'black'],
+  [13,2,'3V3',['c','mpu','VCC'],red({min:35}),'red'],
+  [14,2,'GND',['c','mpu','GND'],blue({min:35}),'black'],
+  [15,2,'SDA',['b','bmp','SDA'],['a','mpu','SDA'],'blue'],
+  [16,2,'SCL',['b','bmp','SCL'],['a','mpu','SCL'],'yellow'],
+  [17,3,'3V3',['c','gps','VCC'],red({min:35}),'red'],
+  [18,3,'GND',['c','gps','GND'],blue({min:35}),'black'],
+  [19,3,'GPS_TX',['a',6],['a','gps','TX'],'green'],
+  [20,3,'GPS_RX',['a',7],['a','gps','RX'],'white'],
+  [21,4,'3V3',['c','sd','3V3'],red({min:35}),'red'],
+  [22,4,'GND',['c','sd','GND'],blue({min:35}),'black'],
+  [23,4,'SD_CS',['a',8],['a','sd','CS'],'orange'],
+  [24,4,'SD_MOSI',['a',15],['a','sd','MOSI'],'purple'],
+  [25,4,'SD_CLK',['a',9],['a','sd','CLK'],'grey'],
+  [26,4,'SD_MISO',['a',10],['a','sd','MISO'],'brown']
+].map(([n,step,net,from,to,colour])=>({id:'w'+n,n,step,net,from,to,colour}));
+const STEPS = [null,
+  {tab:'OLED',title:'Step 1: OLED and barometer',intro:'Tap a wire to see where it goes, then tick it when it is in.'},
+  {tab:'Motion',title:'Step 2: motion sensor',intro:'Wires 11 and 12 join the two halves of the rails, in case yours are split near column 31.'},
+  {tab:'GPS',title:'Step 3: GPS',intro:'The two signal wires cross on purpose: the GPS’s TX goes to the ESP32’s RX2.'},
+  {tab:'microSD',title:'Step 4: microSD',intro:''},
+  {tab:'Buttons',title:'Step 5: buttons and buzzer',intro:'These are example positions. Follow the names, not the holes: the exact holes depend on your two breadboards. Read “Before you start step 5” below first.'}];
+
+/* ---------- 2. State (kept in this browser only) ---------- */
+const KEY='bayupandu-breadboard-1';
+let S={step:1,ticks:{},order:{},ok:{},rail:'red',sdok:false,fold:false};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const samePins=(a,b)=>Array.isArray(a)&&a.length===b.length&&[...a].sort().join()===[...b].sort().join();
+for(const k in MODULES) if(!samePins(S.order[k],MODULES[k].pins)) S.order[k]=[...MODULES[k].pins];
+const fromHash=()=>+(location.hash.match(/^#step-([1-5])$/)||[])[1]||0;
+S.step=fromHash()||(S.step>=1&&S.step<=5?S.step:1);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- 3. Names to holes ---------- */
+const pinCol=(m,pin)=>MODULES[m].col+S.order[m].indexOf(pin);
+/* 830-point rails: ten groups of five holes, with a one-column gap between groups */
+const RAILCOLS=[];for(let c=3;c<=61;c++) if((c-3)%6<5) RAILCOLS.push(c);
+const railY=r=>(r===S.rail?-7.62:-10.16);
+function place(w){
+  const end=(e,other)=>{
+    if(e.rail){
+      let c=e.col;
+      if(!c){const near=other.length===2?other[1]:pinCol(other[1],other[2]);
+        c=RAILCOLS.filter(k=>k<=(e.max||99)&&k>=(e.min||0)).reduce((a,b)=>Math.abs(b-near)<Math.abs(a-near)?b:a)}
+      return {rail:e.rail,fixed:!!e.col,max:e.max,col:c,hole:e.rail+' rail'+(e.col?', column '+c:''),key:e.rail+c,x:colX(c),y:railY(e.rail),pin:e.rail==='red'?'3.3 V':'GND'};
+    }
+    const mod=e.length===3?e[1]:'esp', col=mod==='esp'?e[1]:pinCol(e[1],e[2]);
+    return {row:e[0],col,mod,pin:mod==='esp'?ESP_B[col-1]:e[2],hole:e[0]+col,key:e[0]+col,x:colX(col),y:ROW[e[0]]};
+  };
+  return {...w,a:end(w.from,w.to),b:end(w.to,w.from)};
+}
+const all=()=>WIRES.map(place);
+const short=e=>e.rail?e.rail+' rail'+(e.fixed?' '+e.col:''):e.hole;
+const where=e=>e.rail?'':(e.mod==='esp'?'ESP32 ':MODULES[e.mod].name+' ')+e.pin;
+const text=w=>w.step===5?w.text:`${w.net}: ${w.a.hole} to ${w.b.hole}`;
+function detail(w){
+  if(w.step===5) return w.sub;
+  const s=[where(w.a),where(w.b)].filter(Boolean).join(' to ');
+  const r=[w.a,w.b].find(e=>e.rail&&!e.fixed);
+  if(!s) return `${w.colour} wire, joins the two rail halves`;
+  if(!r) return `${s}, ${w.colour} wire`;
+  return `${s}, ${w.colour} wire, `+(r.max?`any free hole left of column 29 (drawn at ${r.col})`:`any free hole (drawn at column ${r.col})`);
+}
+/* The five checks from the handoff, run on what is really drawn */
+function check(){
+  const W=all(), ends=W.flatMap(w=>[w.a,w.b]), out=[];
+  const isPow=e=>e.rail==='red'||(e.mod==='esp'&&e.hole==='a1')||(e.mod&&e.mod!=='esp'&&/^(VCC|3V3)$/.test(e.pin));
+  const isGnd=e=>e.rail==='blue'||(e.mod==='esp'&&e.hole==='a2')||(e.mod&&e.mod!=='esp'&&e.pin==='GND');
+  out.push(['No wire touches VIN, EN, VP, VN, RX0 or TX0',!ends.some(e=>e.mod==='esp'&&(e.row!=='a'||/^(VIN|EN|VP|VN|RX0|TX0)$/.test(e.pin)))]);
+  out.push(['Every 3V3 and GND wire ends only on power or ground',W.every(w=>w.net==='3V3'?isPow(w.a)&&isPow(w.b):w.net==='GND'?isGnd(w.a)&&isGnd(w.b):![w.a,w.b].some(e=>isPow(e)||isGnd(e)))]);
+  /* join everything that touches, then see which pins D21 and D22 reach */
+  const up={},f=k=>{while(up[k]!==undefined&&up[k]!==k)k=up[k];return k},node=e=>e.rail?e.rail+(e.col<32?'L':'R'):'col'+e.col;
+  for(const w of W) up[f(node(w.a))]=f(node(w.b));
+  const reach=(c,pin)=>['oled','bmp','mpu'].every(m=>f('col'+c)===f('col'+pinCol(m,pin)));
+  out.push(['D21 reaches SDA, and D22 reaches SCL, on the OLED, BMP280 and MPU6050',reach(11,'SDA')&&reach(14,'SCL')&&f('col11')!==f('col14')]);
+  out.push(['No two wire ends share a hole',new Set(ends.map(e=>e.key)).size===ends.length]);
+  out.push(['Steps 1 to 4 have 26 wires',W.length===26]);
+  return out;
+}
+
+/* ---------- 4. Panel ---------- */
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const BTN=[['UP','D32'],['DOWN','D33'],['ENTER','D25'],['CANCEL','D26']];
+const S5COL={UP:'orange',DOWN:'yellow',ENTER:'blue',CANCEL:'purple'};
+const WIRES5=BTN.flatMap(([b,p])=>[
+  {id:'s5-'+b,step:5,colour:S5COL[b],text:`Button ${b}: ${p} to one leg`,sub:`ESP32 ${p}, upper breadboard`,la:p,lb:b},
+  {id:'s5-'+b+'-g',step:5,colour:'black',text:`Button ${b}: diagonal leg to GND`,sub:'the leg diagonally across, to the blue rail',la:b,lb:'GND'}
+]).concat([
+  {id:'s5-BZ',step:5,colour:'green',text:'Buzzer: D27 to 220 ohm resistor to buzzer +',sub:'the resistor is required, it protects the pin',la:'D27',lb:'220 ohm'},
+  {id:'s5-BZ-g',step:5,colour:'black',text:'Buzzer: other side to GND',sub:'buzzer −, to the blue rail',la:'buzzer −',lb:'GND'}]);
+const stepWires=()=>S.step===5?WIRES5:all().filter(w=>w.step===S.step);
+const say=m=>{$('hint').textContent=m||'Drag to turn, pinch to zoom, tap a wire or a hole.';$('hint').classList.toggle('msg',!!m)};
+let sel=null, pick=null, view3=null;
+const swatch=c=>`<i class="sw" style="background:${COLOURS[c]}"></i>`;
+
+function drawPanel(){
+  $('steps').innerHTML=STEPS.slice(1).map((s,i)=>`<button data-s="${i+1}" aria-pressed="${S.step===i+1}"><b>${i+1}</b>${s.tab}</button>`).join('');
+  $('title').textContent=STEPS[S.step].title;
+  $('intro').textContent=STEPS[S.step].intro; $('intro').hidden=!STEPS[S.step].intro;
+  $('gate').hidden=S.step!==4; $('sdok').checked=S.sdok;
+  $('rail').value=S.rail; $('names').hidden=S.step===5; fold();
+  $('extra').hidden=S.step===5;
+  drawList(); drawOrder();
+  $('checks').innerHTML=check().map(([t,ok])=>`<p>${ok?'✓':'<b>✗ Problem:</b>'} ${esc(t)}</p>`).join('');
+}
+function fold(){$('safe').classList.toggle('s',S.fold);$('fold').textContent=S.fold?'All safety notes':'Got it, make smaller'}
+function drawList(){
+  const W=stepWires();
+  $('list').innerHTML=W.map(w=>`<li class="${sel===w.id?'on':''} ${S.ticks[w.id]?'done':''}"><label><input type="checkbox" id="t-${w.id}" data-t="${w.id}" ${S.ticks[w.id]?'checked':''} aria-label="Done: ${esc(text(w))}"></label><button class="w" data-w="${w.id}">${swatch(w.colour)}<span><b>${w.n?w.n+'. ':''}${esc(text(w))}</b><span>${esc(detail(w))}</span></span></button></li>`).join('');
+  $('prog').textContent=W.filter(w=>S.ticks[w.id]).length+' of '+W.length+' done';
+}
+function drawOrder(){
+  if(S.step===5){
+    $('order').innerHTML=`<h2>Before you start step 5</h2>
+    <p>Take the power rail strip off between the two breadboards, push them together, and let the ESP32 bridge both: its VIN to EN side in the upper board, its 3V3 to D23 side in the lower one.</p>
+    <p><b>The ESP32 moves, so its ten wires from steps 1 to 4 move too.</b> Put each one back in the same column, in any free hole next to the same ESP32 pin.</p>
+    <p>Each button has four legs in two joined pairs. Use two legs that are diagonal to each other (gold rings), and it works whichever way you turn the button.</p>
+    <p>GND is drawn to the lower board’s blue rail, which wire 2 from step 1 already connects to the ESP32’s GND. The button colours are only suggestions.</p>`;
+    return;
+  }
+  const ms=Object.entries(MODULES).filter(([,m])=>m.step===S.step);
+  $('order').innerHTML=`<h2>Pin order of your modules</h2>
+  <p>These orders are typical, not confirmed. If yours differs, tap two pins to swap them: their wires move too.</p>`+
+  ms.map(([k,m])=>`<h3>${esc(m.long)}</h3><div class="pins ${m.pins.length>6?'many':''}">${S.order[k].map((p,i)=>`<button data-m="${k}" data-i="${i}" aria-pressed="${!!pick&&pick[0]===k&&pick[1]===i}" aria-label="Column ${m.col+i}: ${p}"><small>${m.col+i}</small>${p}</button>`).join('')}</div>
+  <div class="row"><label class="chk"><input type="checkbox" id="ok-${k}" data-ok="${k}" ${S.ok[k]?'checked':''}> Same as printed on mine</label>${S.order[k].join()!==m.pins.join()?`<button class="btn" data-reset="${k}">Back to typical order</button>`:''}</div>`).join('');
+}
+function setOrder(m,next){
+  const before=Object.fromEntries(all().map(w=>[w.id,text(w)]));
+  S.order[m]=next; S.ok[m]=false; pick=null; sel=null;
+  const moved=all().filter(w=>text(w)!==before[w.id]), cleared=moved.filter(w=>S.ticks[w.id]);
+  for(const w of moved) delete S.ticks[w.id];
+  save(); drawPanel(); view3&&view3.rebuild(); showInfo();
+  say(moved.length?`Moved: wire${moved.length>1?'s':''} ${moved.map(w=>w.n).join(', ')}.`+(cleared.length?' Their ticks are cleared, so check them again.':''):'No wires use these pins.');
+}
+function findWire(id){return (S.step===5?WIRES5:all()).find(w=>w.id===id)}
+function showInfo(hole){
+  const w=sel&&findWire(sel), box=$('info');
+  box.hidden=!w&&!hole; $('hint').hidden=!box.hidden;
+  if(w){
+    const la=w.a?short(w.a):w.la, lb=w.b?short(w.b):w.lb;
+    box.innerHTML=`<div class="t">${swatch(w.colour)}<span>${esc(text(w))}</span><button class="x" data-x aria-label="Close">×</button></div><p>${esc(detail(w))}</p>
+    <div class="r"><button data-z="0">See ${esc(la)}</button><button data-z="1">See ${esc(lb)}</button>${w.step===S.step?`<button class="go" data-next>${S.ticks[w.id]?'Next wire':'Done, next'}</button>`:''}</div>`;
+  }else if(hole) box.innerHTML=`<div class="t"><span>${esc(hole[0])}</span><button class="x" data-x aria-label="Close">×</button></div><p>${esc(hole[1])}</p>`;
+}
+function select(id,zoom){
+  sel=id; if(id)say(); drawList(); showInfo(); view3&&view3.highlight();
+  if(id&&zoom&&view3) view3.lookWire(id);
+  const li=document.querySelector('#list li.on'); if(li&&!$('app').classList.contains('big')){const p=$('panel'),a=li.getBoundingClientRect(),b=p.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)p.scrollTop+=a.top-b.top-60}
+}
+function setStep(n){
+  S.step=n; sel=null; pick=null; say(); save();
+  try{history.replaceState(null,'','#step-'+n)}catch(e){}
+  drawPanel(); showInfo(); view3&&view3.step(); $('panel').scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const d=b.dataset;
+  if(d.s) setStep(+d.s);
+  else if(d.w) select(sel===d.w?null:d.w,true);
+  else if('x' in d) select(null);
+  else if(d.z) view3&&view3.lookEnd(sel,+d.z);
+  else if('next' in d){S.ticks[sel]=true;save();const W=stepWires(),i=W.findIndex(w=>w.id===sel),r=[...W.slice(i+1),...W.slice(0,i)].find(w=>!S.ticks[w.id]);select(r?r.id:null,true);if(!r)say('All wires in this step are ticked. Check VCC and GND again before you plug in.')}
+  else if(d.m){const i=+d.i;if(pick&&pick[0]===d.m){if(pick[1]===i){pick=null;drawOrder()}else{const o=[...S.order[d.m]];[o[i],o[pick[1]]]=[o[pick[1]],o[i]];setOrder(d.m,o)}}else{pick=[d.m,i];drawOrder()}}
+  else if(d.reset) setOrder(d.reset,[...MODULES[d.reset].pins]);
+  else if(b.id==='fold'){S.fold=!S.fold;save();fold()}
+  else if(b.id==='jump')$('order').scrollIntoView({block:'start'});
+  else if(b.id==='clear'){S.ticks={};save();drawList();showInfo()}
+  else if(b.id==='bBig'){const on=$('app').classList.toggle('big');b.setAttribute('aria-pressed',on);b.textContent=on?'Show list':'Bigger'}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.t){S.ticks[d.t]=t.checked||undefined;save();t.closest('li').classList.toggle('done',t.checked);const W=stepWires();$('prog').textContent=W.filter(w=>S.ticks[w.id]).length+' of '+W.length+' done';showInfo()}
+  else if(d.ok){S.ok[d.ok]=t.checked;save()}
+  else if(t.id==='sdok'){S.sdok=t.checked;save()}
+  else if(t.id==='rail'){S.rail=t.value;save();drawPanel();view3&&view3.rebuild()}
+});
+addEventListener('hashchange',()=>{const n=fromHash();if(n&&n!==S.step)setStep(n)});
+drawPanel(); showInfo();
+
+/* ---------- 5. The 3D scene. x = along the columns, y = height, z = towards you ---------- */
+function start3D(){
+  THREE.ColorManagement.legacyMode=false;
+  const T=THREE, V=(x,y,h)=>new T.Vector3(x,h,-y), host=$('scene'), TOP=9, calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const gl=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:false});
+  gl.setPixelRatio(Math.min(devicePixelRatio||1,3)); gl.outputEncoding=T.sRGBEncoding;
+  gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFSoftShadowMap; gl.shadowMap.autoUpdate=false;
+  const cv=gl.domElement; cv.tabIndex=0; cv.setAttribute('role','img'); cv.setAttribute('aria-label','3D breadboard. The same wires are listed as text beside it.');
+  host.prepend(cv);
+  const scene=new T.Scene(); scene.background=new T.Color('#b5cfc0');
+  const cam=new T.PerspectiveCamera(28,1,5,3000), ctl=new T.OrbitControls(cam,cv);
+  ctl.enableDamping=!calm; ctl.dampingFactor=.12; ctl.minDistance=35; ctl.maxDistance=900; ctl.maxPolarAngle=1.45; ctl.screenSpacePanning=true;
+  scene.add(new T.HemisphereLight('#ffffff','#dfe6e1',.72));
+  const sun=new T.DirectionalLight('#fff',.42); sun.position.set(30,190,70); sun.target.position.set(80,0,-20);
+  sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.radius=3; sun.shadow.bias=-.0006; sun.shadow.normalBias=.3;
+  Object.assign(sun.shadow.camera,{left:-130,right:130,top:110,bottom:-110,near:10,far:420}); scene.add(sun,sun.target);
+  const mat=(c,o)=>new T.MeshStandardMaterial({color:c,roughness:.6,metalness:0,...o});
+  const M={black:mat('#1d2220'),metal:mat('#cfd6d6',{roughness:.35,metalness:.35}),gold:mat('#e3b341',{roughness:.35,metalness:.3}),chip:mat('#23292a'),glass:mat('#0c1113',{roughness:.15}),cream:mat('#e9dcb8'),white:mat('#f6f7f4')};
+  const box=(g,x,y,h,w,d,t,m)=>{const b=new T.Mesh(new T.BoxGeometry(w,t,d),m);b.position.copy(V(x,y,h+t/2));b.castShadow=b.receiveShadow=true;g.add(b);return b};
+  const cyl=(g,x,y,h,r,t,m)=>{const b=new T.Mesh(new T.CylinderGeometry(r,r,t,20),m);b.position.copy(V(x,y,h+t/2));b.castShadow=true;g.add(b);return b};
+  const aniso=gl.capabilities.getMaxAnisotropy();
+  const FONT='Overpass,system-ui,sans-serif';
+  /* a flat picture lying on the table, drawn in mm with y pointing away from you */
+  const flat=(g,x0,y0,w,d,h,res,draw,transparent)=>{
+    const c=document.createElement('canvas');c.width=Math.round(w*res);c.height=Math.round(d*res);const k=c.getContext('2d');
+    draw(k,x=>(x-x0)*res,y=>(y0+d-y)*res,res);
+    const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=aniso;
+    const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({map:t,roughness:.75,transparent:!!transparent,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    m.rotation.x=-Math.PI/2;m.position.copy(V(x0+w/2,y0+d/2,h));m.receiveShadow=true;g.add(m);return m;
+  };
+  const free=g=>{g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map){o.material.map.dispose();o.material.dispose()}});g.clear()};
+
+  const ground=new T.Mesh(new T.PlaneGeometry(1600,1600),new T.ShadowMaterial({opacity:.22}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
+  /* breadboard: y0 is where row a sits; low/high say which rail strips are fitted */
+  function board(g,y0,low,high,numbers){
+    const x0=-3.76,w=165,yb=y0+(low?-13.53:-3.81),yt=y0+(high?41.47:31.75),d=yt-yb;
+    box(g,x0+w/2,yb+d/2,0,w,d,TOP-.02,M.white);
+    flat(g,x0,yb,w,d,TOP,24,(k,X,Y,r)=>{
+      k.fillStyle='#fbfbf8';k.fillRect(0,0,k.canvas.width,k.canvas.height);
+      k.fillStyle='#dfe3de';k.fillRect(0,Y(y0+15.4),k.canvas.width,2.9*r);k.fillStyle='#c9cfc9';k.fillRect(0,Y(y0+15.4),k.canvas.width,.5*r);
+      const hole=(x,y)=>{k.fillStyle='#d5d9d3';k.fillRect(X(x)-.72*r,Y(y)-.72*r,1.44*r,1.44*r);k.fillStyle='#2b302d';k.fillRect(X(x)-.5*r,Y(y)-.5*r,r,r)};
+      const t=(s,x,y,mm,col,wt)=>{k.fillStyle=col;k.font=`${wt||600} ${mm*r}px ${FONT}`;k.textAlign='center';k.textBaseline='middle';k.fillText(s,X(x),Y(y)+mm*r*.08)};
+      for(let c=1;c<=63;c++){for(const q in ROW)hole(colX(c),y0+ROW[q]);
+        if(numbers){const five=c===1||c%5===0;for(const y of [-2.75,30.7])t(c,colX(c),y0+y,five?1.95:1.45,five?'#10201a':'#68756e',five?900:600)}}
+      if(numbers)for(const q in ROW){for(const x of [-2.3,159.8])t(q,x,y0+ROW[q],2,'#10201a',800);for(const c of [18.5,30.5,46.5,56.5])t(q,colX(c),y0+ROW[q],1.35,'#00613f',800)}
+      const rail=(y,name,line)=>{const c=name==='red'?'#dd2a20':'#1b58d0';k.fillStyle=c;for(const [p,q] of [[2.2,31.6],[32.4,61.8]])k.fillRect(X(colX(p)),Y(line)-.22*r,(q-p)*P*r,.44*r);
+        for(const q of RAILCOLS)hole(colX(q),y);for(const x of [-1.2,158.7])t(name==='red'?'+':'−',x,y,2.8,c,900)};
+      if(low){rail(y0+railY(S.rail),S.rail,y0-5.6);const o=S.rail==='red'?'blue':'red';rail(y0+railY(o),o,y0-12.2)}
+      if(high){const o=S.rail==='red'?'blue':'red';rail(y0+35.56,o,y0+33.5);rail(y0+38.1,S.rail,y0+40.1)}
+    });
+  }
+  /* pin names, standing along the board next to their holes */
+  function names(g,pins,col,y0,len,h,bg,quiet){
+    const n=pins.length,x0=colX(col)-P/2;
+    return flat(g,x0,y0,n*P,len,h,40,(k,X,Y,r)=>{
+      k.fillStyle=bg;k.fillRect(0,0,k.canvas.width,k.canvas.height);
+      pins.forEach((p,i)=>{const bad=p==='VIN';if(bad){k.fillStyle='#ffc20e';k.fillRect(i*P*r,0,P*r,k.canvas.height)}
+        k.save();k.translate((i+.5)*P*r,k.canvas.height/2);k.rotate(-Math.PI/2);k.fillStyle=bad?'#111':quiet.includes(p)?'rgba(255,255,255,.62)':'#fff';
+        k.textAlign='center';k.textBaseline='middle';let mm=2.15;k.font=`800 ${mm*r}px ${FONT}`;const w=k.measureText(p).width/r;if(w>len-.3){mm*=(len-.3)/w;k.font=`800 ${mm*r}px ${FONT}`}k.fillText(p,0,mm*r*.1);k.restore()});
+    });
+  }
+  const outline=(g,x0,y0,w,d)=>{const l=new T.LineLoop(new T.BufferGeometry().setFromPoints([V(x0,y0,TOP+.15),V(x0+w,y0,TOP+.15),V(x0+w,y0+d,TOP+.15),V(x0,y0+d,TOP+.15)]),new T.LineBasicMaterial({color:'#00613f'}));g.add(l)};
+  let parts=[], hidden=false;
+  /* one part = body (can be hidden) + things that always stay: pins, names, outline */
+  function part(g,key,step,name,cx,cy,hTag,bounds,build,labels){
+    const grp=new T.Group(),body=new T.Group(),stay=new T.Group(),lab=new T.Group();grp.add(body,stay,lab);g.add(grp);
+    build(body,stay);labels(lab);
+    parts.push({key,step,name,grp,body,lab,at:V(cx,cy,hTag),low:V(cx,cy,TOP+1),bounds});
+  }
+  const PCB=TOP+2.5, PT=PCB+1.6;
+  function pinsAt(body,stay,cols,y){for(const c of cols){box(stay,colX(c),y,TOP-3,.64,.64,3.7,M.gold);box(body,colX(c),y,TOP+.6,.64,.64,4.4,M.gold);cyl(body,colX(c),y,PT,.85,.25,M.metal)}box(body,(colX(cols[0])+colX(cols[cols.length-1]))/2,y,TOP+.05,cols.length*P,2.4,2.4,M.black)}
+  const range=(a,n)=>Array.from({length:n},(_,i)=>a+i);
+  function esp(g,yb,yj,used){
+    const x0=-8,w=51.5,y0=(yb+yj)/2-14,cy=y0+14;
+    part(g,'esp',1,'ESP32',9,yj+1.3,PT+1,[x0-3,yb-2.5,x0+w,yj+1.5],(b,s)=>{
+      box(b,x0+w/2,cy,PCB,w,28,1.6,M.black);
+      pinsAt(b,s,range(1,15),yb);pinsAt(b,s,range(1,15),yj);
+      box(b,x0+1.8,cy,PT,5.8,7.8,2.7,M.metal);box(b,x0-1.15,cy,PT+.5,.2,6,1.6,M.chip);
+      box(b,7,cy-1.3,PT,5,5,.9,M.chip);box(b,12.5,cy+1.5,PT,3,2.4,1,M.chip);
+      for(const y of [cy-4.2,cy+2.2]){box(b,1.6,y,PT,2.8,3.2,1,M.metal);cyl(b,1.6,y,PT+1,.8,.4,M.black)}
+      box(b,x0+w-12.9,cy-1.2,PT,25.5,10.4,.5,M.chip);box(b,x0+w-15.6,cy-1.2,PT+.5,17.4,9.6,1.6,M.metal);
+      flat(b,x0+w-24,cy-5.7,16.8,9,PT+2.13,30,(k,X,Y,r)=>{k.fillStyle='#8b9795';k.textAlign='center';k.textBaseline='middle';k.font=`900 ${3*r}px ${FONT}`;k.fillText('ESP32',k.canvas.width/2,k.canvas.height*.38);k.font=`800 ${1.7*r}px ${FONT}`;k.fillText('Wi-Fi module',k.canvas.width/2,k.canvas.height*.68)},true);
+      let y=cy-5.8;for(let i=0;i<5;i++){box(b,x0+w-3,y+i*2.3,PT+.5,5,.5,.12,M.gold);if(i<4)box(b,x0+w-(i%2?5.3:.7),y+i*2.3+1.15,PT+.5,.5,2.6,.12,M.gold)}
+    },l=>{outline(l,x0,y0,w,28);names(l,ESP_B,1,yb+1.35,4.7,0,'#1d2220',used.b);names(l,ESP_J,1,yj-6.05,4.7,0,'#1d2220',used.j)});
+  }
+  function module(g,k){
+    const m=MODULES[k],n=m.pins.length,cx=colX(m.col+(n-1)/2),x0=cx-m.w/2,y0=8.9;
+    part(g,k,m.step,m.name,cx,y0+m.d,PT+2,[x0,-3,x0+m.w,y0+m.d],(b,s)=>{
+      const pcb=mat(m.pcb);box(b,cx,y0+m.d/2,PCB,m.w,m.d,1.6,pcb);pinsAt(b,s,range(m.col,n),ROW.e);
+      const label=(t,x,y,w,d,h,c,mm)=>flat(b,x-w/2,y-d/2,w,d,h,24,(k2,X,Y,r)=>{k2.fillStyle=c;k2.textAlign='center';k2.textBaseline='middle';k2.font=`900 ${mm*r}px ${FONT}`;k2.fillText(t,k2.canvas.width/2,k2.canvas.height/2)},true);
+      if(k==='oled'){box(b,cx,26.2,PT,26,14.5,1.5,M.glass);label('OLED 0.96"',cx,26.2,23,7,PT+1.53,'#9fe3ff',3.6);for(const sx of [-1,1])cyl(b,cx+sx*11.6,34.5,PT,.9,.08,M.metal)}
+      if(k==='bmp'){box(b,cx,20.3,PT,2.5,2.5,.95,M.metal);cyl(b,cx+.6,20.9,PT+.95,.25,.03,M.chip);for(const sx of [-1,1])cyl(b,cx+sx*4.2,21.4,PT,1.3,.08,M.metal)}
+      if(k==='mpu'){box(b,cx,20.6,PT,4,4,.9,M.chip);box(b,cx-6,20.2,PT,2.8,1.6,1,M.chip);for(const sx of [-1,1])cyl(b,cx+sx*8.7,22.4,PT,1.4,.08,M.metal)}
+      if(k==='gps'){box(b,cx,29,PT,12.2,16,2.4,M.metal);label('NEO-6M',cx,29,12,5,PT+2.43,'#5d6967',2.6);cyl(b,cx+8,41,PT,1.3,1.2,M.gold);
+        box(b,cx,66,0,25,25,4,M.black);box(b,cx,66,4,24,24,4,M.cream);box(b,cx,66,8,15,15,.15,M.metal);
+        const c=new T.CatmullRomCurve3([V(cx+8,41,PT+1.5),V(cx+9,44,PT+4),V(cx+14,49,8),V(cx+12,54,2)]);const t=new T.Mesh(new T.TubeGeometry(c,24,.6,8),M.black);t.castShadow=true;b.add(t)}
+      if(k==='sd'){box(b,cx,25.3,PT,14,14.5,1.8,M.metal);box(b,cx,33.6,PT+.5,11,4,.8,M.black);label('microSD',cx,25.3,13.5,5,PT+1.83,'#5d6967',2.9)}
+    },l=>{outline(l,x0,y0,m.w,m.d);names(l,S.order[k],m.col,11.5,5.5,0,m.pcb,['XDA','XCL','AD0','INT'])});
+  }
+
+  /* ---------- wires ---------- */
+  let meshes=[];
+  const LANE={7:[-4.2,11],8:[-2.6,9],9:[-4.2,8],10:[-2.6,7],15:[-4.2,8],16:[-2.6,7],19:[-19,9],20:[-22,8],23:[-25,8],25:[-28,7],26:[-31,6],24:[-34,6]};
+  function curve(A,B,w){ /* A,B = {x,y} in mm */
+    const up=e=>[V(e.x,e.y,TOP-2.5),V(e.x,e.y,TOP+1),V(e.x,e.y,TOP+4.6)];
+    const dx=B.x-A.x,L=LANE[w.n]; let mid;
+    if(w.via) mid=w.via.map(p=>V(...p));
+    else if(L&&L[0]<-10){const q=Math.min(14,dx*.14);mid=[V(A.x+q*.35,A.y+L[0]*.5,TOP+8),V(A.x+q*1.5,L[0],L[1]),V((A.x+B.x)/2,L[0]-1.5,L[1]-1),V(B.x-q*1.5,L[0],L[1]),V(B.x-q*.35,B.y+L[0]*.5,TOP+8)]}
+    else if(L) mid=[V(A.x+dx*.25,Math.min(A.y,B.y)+L[0]*.85,TOP+L[1]*.85),V(A.x+dx*.5,Math.min(A.y,B.y)+L[0],TOP+L[1]),V(A.x+dx*.75,Math.min(A.y,B.y)+L[0]*.85,TOP+L[1]*.85)];
+    else mid=[V((A.x+B.x)/2,(A.y+B.y)/2,TOP+8+Math.hypot(dx,B.y-A.y)*.12)];
+    return new T.CatmullRomCurve3([...up(A),...mid,...up(B).reverse()],false,'centripetal');
+  }
+  const ringG=new T.RingGeometry(.78,1.25,28),pinG=new T.CylinderGeometry(.32,.32,3.4,10),plugG=new T.CylinderGeometry(.95,.95,3.2,16);
+  function addWire(g,w,A,B){
+    const c=curve(A,B,w),grp=new T.Group(),col=COLOURS[w.colour],m=mat(col,{roughness:.45});
+    /* the tube stops at the plug; the metal pin goes on into the hole */
+    const pts=c.getPoints(160).filter(p=>p.y>=TOP+3.2);pts.unshift(V(A.x,A.y,TOP+3.2));pts.push(V(B.x,B.y,TOP+3.2));
+    const c2=new T.CatmullRomCurve3(pts.filter((p,i)=>i===0||i===pts.length-1||i%4===0));
+    const hull=new T.MeshBasicMaterial({color:w.colour==='black'?'#ffffff':'#10201a',side:T.BackSide});
+    const tube=new T.Mesh(new T.TubeGeometry(c2,90,.72,10),m),edge=new T.Mesh(new T.TubeGeometry(c2,90,.9,10),hull);tube.castShadow=true;grp.add(tube,edge);
+    for(const e of [A,B]){const p=new T.Mesh(pinG,M.metal);p.position.copy(V(e.x,e.y,TOP-.5));const q=new T.Mesh(plugG,m);q.position.copy(V(e.x,e.y,TOP+2.6));q.castShadow=true;
+      const r=new T.Mesh(ringG,new T.MeshBasicMaterial({color:w.colour==='white'?'#8d9694':col,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));r.rotation.x=-Math.PI/2;r.position.copy(V(e.x,e.y,TOP+.06));grp.add(p,q,r)}
+    g.add(grp);
+    meshes.push({id:w.id,step:w.step,w,grp,m,hull,tube,edge,c2,A,B,pts:c2.getSpacedPoints(60)});
+  }
+  const SEL='#ff1fb4';
+  function highlight(){
+    for(const o of meshes){
+      const on=o.id===sel, old=S.step<5?o.step<S.step:o.step<5, dim=!on&&(old||sel);
+      const op=on?1:old?(sel?.12:.26):sel?.3:1;
+      o.m.transparent=dim;o.m.opacity=op;o.m.depthWrite=!dim;o.m.needsUpdate=true;o.edge.visible=!dim;o.tube.castShadow=!dim;
+      o.hull.color.set(on?SEL:o.w.colour==='black'?'#ffffff':'#10201a');
+      const r=on?1.45:.9;if(o.er!==r){o.er=r;o.edge.geometry.dispose();o.edge.geometry=new T.TubeGeometry(o.c2,90,r,10)}
+      o.grp.children.forEach((c,i)=>{if(c.geometry===ringG){c.scale.setScalar(on?1.5:1);c.material.color.set(on?SEL:o.w.colour==='white'?'#8d9694':COLOURS[o.w.colour]);c.material.transparent=dim;c.material.opacity=op}if(c.geometry===plugG)c.castShadow=!dim});
+      o.grp.renderOrder=on?2:0;
+    }
+    gl.shadowMap.needsUpdate=true;dirty=true;
+  }
+
+  /* ---------- the two scenes ---------- */
+  const root=new T.Group();scene.add(root);let baseG,wireG,built='';
+  function build(){
+    free(root);parts=[];meshes=[];baseG=new T.Group();wireG=new T.Group();root.add(baseG,wireG);
+    if(S.step<5){
+      board(baseG,0,true,true,true);
+      esp(baseG,ROW.b,ROW.j,{b:['RX0','TX0','D15','D2','D4'],j:ESP_J});
+      for(const k in MODULES) module(baseG,k);
+      for(const w of all()) addWire(wireG,w,w.a,w.b);
+    }else build5();
+    built=S.step<5?'main':'five';
+  }
+  function build5(){
+    const U=35.56, lo=27.94, hi=U+ROW.f; /* example: 3V3 side in the lower board, VIN side in the upper one */
+    board(baseG,0,true,false,false);board(baseG,U,false,true,false);
+    esp(baseG,lo,hi,{b:ESP_B.filter(p=>p!=='GND'),j:ESP_J.filter(p=>!/^D(32|33|25|26|27)$/.test(p))});
+    const e=U+ROW.e,f=U+ROW.f,mid=(e+f)/2,by=Object.fromEntries(WIRES5.map(w=>[w.id,w]));
+    const gnd=railY('blue'),ring=(x,y)=>{const r=new T.Mesh(new T.TorusGeometry(1.15,.28,8,24),M.gold);r.rotation.x=-Math.PI/2;r.position.copy(V(x,y,TOP+.3));baseG.add(r)};
+    BTN.forEach(([b,p],i)=>{
+      const c=20+i*8,x=colX(c+1),pc=ESP_J.indexOf(p)+1;
+      part(baseG,'b'+b,5,b,x,mid,TOP+9,[x-6,U-2,x+6,f+10],(body,stay)=>{
+        for(const cc of [c,c+2])for(const y of [e,f])box(stay,colX(cc),y,TOP-3,.7,.7,4,M.metal);
+        box(body,x,mid,TOP+.4,6.6,6.6,3.6,M.black);for(const cc of [c,c+2])for(const y of [e,f])box(body,colX(cc),(y+mid)/2,TOP+.8,.7,Math.abs(y-mid),.4,M.metal);
+        box(body,x,mid,TOP+4,5.6,5.6,.3,M.metal);cyl(body,x,mid,TOP+4.3,1.75,1.8,mat('#c8342c'));
+      },l=>{outline(l,x-3.3,mid-3.3,6.6,6.6)});
+      ring(colX(c),f);ring(colX(c+2),e);
+      const A={x:colX(pc),y:hi+P*(i%2?2:1)},B={x:colX(c),y:f+P*2},yy=f+13+i*3.2,h=TOP+9+i*1.5;
+      addWire(wireG,{...by['s5-'+b],via:[[A.x+3,yy-1,h],[(A.x+B.x)/2,yy,h],[B.x-3,yy-1,h]]},A,B);
+      const G={x:colX(c+2),y:U+P},H={x:colX(RAILCOLS.filter(q=>q>=c+2)[0]),y:gnd};
+      addWire(wireG,{...by['s5-'+b+'-g'],via:[[G.x+1,20,TOP+13],[H.x+1,4,TOP+12]]},G,H);
+    });
+    const cp=52,cm=55,bx=colX(53.5);
+    part(baseG,'buzz',5,'Buzzer',bx,e,TOP+12,[bx-9,U-2,bx+8,f+8],(b,s)=>{for(const c of [cp,cm])box(s,colX(c),e,TOP-3,.7,.7,4,M.metal);cyl(b,bx,e,TOP+.5,6,8.5,M.black);cyl(b,bx,e,TOP+9,1.2,.05,M.metal);
+      flat(b,bx-5,e-5.2,10,4,TOP+9.06,30,(k,X,Y,r)=>{k.fillStyle='#fff';k.textAlign='center';k.textBaseline='middle';k.font=`900 ${3.4*r}px ${FONT}`;k.fillText('+',1.6*r,2*r);k.fillText('−',8.4*r,2*r)},true)},l=>{outline(l,bx-6,e-6,12,12)});
+    /* resistor, 220 ohm: red red brown gold */
+    const ry=U+P,r0=colX(48),r1=colX(52),res=new T.Group(),lead=new T.CatmullRomCurve3([V(r0,ry,TOP-2),V(r0,ry,TOP+2),V(r0+1,ry,TOP+3),V(r1-1,ry,TOP+3),V(r1,ry,TOP+2),V(r1,ry,TOP-2)]);
+    res.add(new T.Mesh(new T.TubeGeometry(lead,40,.3,8),M.metal));
+    const rc=(x,r,l,c)=>{const q=new T.Mesh(new T.CylinderGeometry(r,r,l,18),mat(c));q.rotation.z=Math.PI/2;q.position.copy(V(x,ry,TOP+3));q.castShadow=true;res.add(q)};
+    const rm=(r0+r1)/2;rc(rm,1.15,6.3,'#d9c196');[['#d8271d',-2],['#d8271d',-.9],['#7a4a22',.2],['#d2a52c',1.9]].forEach(([c,o])=>rc(rm+o,1.2,.6,c));baseG.add(res);
+    parts.push({key:'res',step:5,name:'220 ohm',grp:res,body:new T.Group(),lab:new T.Group(),at:V(rm,ry,TOP+5),low:V(rm,ry,TOP+5),bounds:[r0-4,U-6,r1+4,f]});
+    const A={x:colX(6),y:hi+P*3},B={x:r0,y:U+P*3},yy=f+27;
+    addWire(wireG,{...by['s5-BZ'],via:[[A.x+3,yy-2,TOP+15],[70,yy,TOP+15],[B.x-5,yy-6,TOP+14],[B.x-.5,f+6,TOP+12]]},A,B);
+    const G={x:colX(cm),y:U},H={x:colX(57),y:gnd};
+    addWire(wireG,{...by['s5-BZ-g'],via:[[G.x+1,20,TOP+13],[H.x+1,4,TOP+12]]},G,H);
+    /* wire 2 from step 1, which feeds the blue rail: same column, next to the same GND pin */
+    addWire(wireG,{id:'old2',step:1,colour:'black',via:[[-5,ROW.g-6,TOP+9],[-4,2,TOP+10]]},{x:colX(2),y:ROW.h},{x:colX(3),y:gnd});
+  }
+
+  function visible(){
+    const s=S.step;
+    for(const p of parts){p.grp.visible=s===5||p.step<=s;p.body.visible=!hidden;const h=hidden?TOP+.2:PT+.06;p.lab.children.forEach(c=>{if(c.isMesh)c.position.y=h;else if(c.isLineLoop)c.visible=hidden})}
+    for(const o of meshes)o.grp.visible=s===5||o.step<=s;
+    const list=parts.filter(p=>p.grp.visible);
+    $('look').innerHTML='<button data-l="all">Whole step</button>'+list.map(p=>`<button data-l="${p.key}">${esc(p.name)}</button>`).join('')+(s<5?'<button data-l="board">Whole board</button>':'');
+    $('tags').innerHTML='';for(const p of list){p.el=document.createElement('div');p.el.className='tag';p.el.textContent=p.name;$('tags').append(p.el)}
+    for(const e of ends){e.className='tag end';$('tags').append(e)}
+    highlight();
+  }
+  const ends=[document.createElement('div'),document.createElement('div')];
+
+  /* ---------- camera ---------- */
+  let dirty=true,anim=null,W=1,H=1;
+  const boundsOf=()=>{if(S.step===5)return [-12,-14,161,84];const b=[-12,S.step>2?-35:-15,0,38];for(const p of parts)if(p.step<=S.step)b[2]=Math.max(b[2],p.bounds[2]+3);return b};
+  const DIR={turn:new T.Vector3(0,1,.62).normalize(),top:new T.Vector3(0,1,.0005).normalize()};let top=false;
+  function look([x0,y0,x1,y1],dir,h1=TOP+8){
+    dir=(dir||cam.position.clone().sub(ctl.target)).clone().normalize();
+    const probe=new T.PerspectiveCamera();probe.position.copy(dir);probe.lookAt(0,0,0);probe.updateMatrixWorld();const inv=probe.matrixWorld.clone().invert().setPosition(0,0,0);
+    const c=V((x0+x1)/2,(y0+y1)/2,TOP),tv=Math.tan(cam.fov*Math.PI/360),pad={t:S.step>2?56:34,b:10,s:10};
+    const fh=tv*Math.max(.35,1-(pad.t+pad.b)/H),fw=tv*cam.aspect*(1-2*pad.s/W);let d=0;
+    for(const x of [x0,x1])for(const y of [y0,y1])for(const h of [TOP,h1]){const q=V(x,y,h).sub(c).applyMatrix4(inv);d=Math.max(d,q.z+Math.abs(q.x)/fw,q.z+Math.abs(q.y)/fh)}
+    d=Math.max(d,ctl.minDistance+1);
+    /* shift so the box sits between the buttons above and the bar below */
+    const upv=new T.Vector3(0,1,0).transformDirection(probe.matrixWorld),off=(pad.b-pad.t)/2/H*2*tv*d;c.addScaledVector(upv,-off);
+    const to=c.clone().addScaledVector(dir,d);
+    if(calm||!anim&&!look.ran){look.ran=true;ctl.target.copy(c);cam.position.copy(to);ctl.update();dirty=true;return}
+    anim={t:0,a:cam.position.clone(),b:to,c:ctl.target.clone(),d:c};
+  }
+  $('bTop').onclick=()=>{top=!top;$('bTop').setAttribute('aria-pressed',top);look(sel?wireBox(sel):boundsOf(),top?DIR.top:DIR.turn)};
+  $('bHide').onclick=e=>{hidden=!hidden;e.currentTarget.setAttribute('aria-pressed',hidden);visible()};
+  $('look').onclick=e=>{const k=e.target.dataset.l;if(!k)return;look(k==='all'?boundsOf():k==='board'?[-12,-16,163,43]:parts.find(p=>p.key===k).bounds)};
+  const wireBox=id=>{const o=meshes.find(m=>m.id===id);if(!o)return boundsOf();const x=o.pts.map(p=>p.x),y=o.pts.map(p=>-p.z);let b=[Math.min(...x)-4,Math.min(...y)-3,Math.max(...x)+4,Math.max(...y)+4];if(b[2]-b[0]<34){const c=(b[0]+b[2])/2;b[0]=c-17;b[2]=c+17}return b};
+
+  /* ---------- tapping ---------- */
+  const v=new T.Vector3(),proj=p=>{v.copy(p).project(cam);return [(v.x+1)/2*W,(1-v.y)/2*H,v.z]};
+  let down=null,touches=0;
+  cv.addEventListener('pointerdown',e=>{touches++;down=touches===1?[e.clientX,e.clientY]:null;anim=null});
+  addEventListener('pointercancel',()=>{touches=0;down=null});
+  addEventListener('pointerup',e=>{touches=Math.max(0,touches-1);if(!down||e.target!==cv)return;const m=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(m<8){const r=cv.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)}});
+  function tap(x,y){
+    let best=null,bd=26;
+    for(const o of meshes){if(!o.grp.visible||o.id==='old2')continue;const pen=o.step===S.step?0:5;
+      for(let i=1;i<o.pts.length;i++){const a=proj(o.pts[i-1]),b=proj(o.pts[i]),dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)+pen;if(d<bd){bd=d;best=o}}}
+    const h=S.step<5&&bd>9&&holeAt(x,y);
+    if(h){sel=null;drawList();highlight();showInfo(h);return}
+    select(best&&best.id!==sel?best.id:null);
+  }
+  function holeAt(x,y){
+    const ray=new T.Raycaster();ray.setFromCamera({x:x/W*2-1,y:1-y/H*2},cam);const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-TOP),new T.Vector3());if(!p)return null;
+    const c=Math.round(p.x/P)+1,by=-p.z;if(c<1||c>63||Math.abs(p.x-colX(c))>1.3)return null;
+    for(const r of ['red','blue'])if(RAILCOLS.includes(c)&&Math.abs(railY(r)-by)<1.27)return [`${r} rail, column ${c}`,r==='red'?'3.3 V. All red (+) holes of the lower rail are joined.':'GND. All blue (−) holes of the lower rail are joined.'];
+    const q=Object.keys(ROW).find(r=>Math.abs(ROW[r]-by)<1.27);if(!q)return null;
+    const near='abcde'.includes(q);let what='nothing connected yet';
+    if(c<=15)what='ESP32 '+(near?ESP_B:ESP_J)[c-1];else if(near)for(const k in MODULES){const m=MODULES[k],i=c-m.col;if(m.step<=S.step&&i>=0&&i<m.pins.length)what=m.name+' '+S.order[k][i]}
+    if(!near&&c>15)what='nothing connected';
+    return [`Hole ${q}${c}: ${what}`,`Joined inside the board: ${near?'a to e':'f to j'} of column ${c}.`];
+  }
+
+  /* ---------- drawing ---------- */
+  function tags(){
+    const used=[],w=sel&&meshes.find(m=>m.id===sel),put=(el,x,y,keep)=>{const ww=el.offsetWidth,hh=el.offsetHeight;x=keep?Math.max(4,Math.min(W-ww-4,x-ww/2)):x-ww/2;y-=hh;const y0=y;
+      for(let n=0;n<8;n++){const hit=used.find(u=>x<u[2]+3&&x+ww+3>u[0]&&y<u[3]+2&&y+hh+2>u[1]);if(!hit)break;y=hit[1]-hh-3}
+      used.push([x,y,x+ww,y+hh]);el.style.zIndex=40-used.length;el.style.setProperty('--d',Math.max(0,y0-y)+'px');el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`};
+    ends.forEach((el,i)=>{el.hidden=!w;if(!w)return;const d=findWire(sel),e=i?d.b:d.a,t=e?short(e):i?d.lb:d.la,s=e&&!e.rail?' '+e.pin:'';if(el.dataset.k!==t+s){el.dataset.k=t+s;el.innerHTML=esc(t)+(s?`<small>${esc(s)}</small>`:'')}
+      const p=proj(V((i?w.B:w.A).x,(i?w.B:w.A).y,TOP+5));put(el,p[0],t==='GND'||e&&e.rail&&!(d.a.rail&&!i)?Math.max(p[1]+14,Math.min(p[1]+44,H-4)):p[1]-16,p[0]>-20&&p[0]<W+20)});
+    for(const p of parts){if(!p.el)continue;const q=proj(hidden?p.low:p.at);p.el.hidden=q[2]>1;if(q[2]<=1)put(p.el,q[0],q[1])}
+  }
+  function resize(){const r=host.getBoundingClientRect();if(r.width<2||r.height<2)return;const first=W===1;W=r.width;H=r.height;cam.aspect=W/H;cam.updateProjectionMatrix();gl.setSize(W,H,false);if(first||!resize.touched)look.ran=false,look(sel?wireBox(sel):boundsOf(),top?DIR.top:DIR.turn);dirty=true}
+  ctl.addEventListener('change',()=>{dirty=true});ctl.addEventListener('start',()=>{resize.touched=true;if(top){top=false;$('bTop').setAttribute('aria-pressed',false)}});
+  const ease=t=>1-Math.pow(1-t,3);let last=0;
+  function frame(now){
+    const dt=Math.min(50,now-last);last=now;
+    if(anim){anim.t=Math.min(1,anim.t+dt/450);const k=ease(anim.t);cam.position.lerpVectors(anim.a,anim.b,k);ctl.target.lerpVectors(anim.c,anim.d,k);if(anim.t===1)anim=null;dirty=true}
+    ctl.update();
+    if(dirty){dirty=false;gl.render(scene,cam);tags()}
+    requestAnimationFrame(frame);
+  }
+  const redraw=()=>{build();visible();gl.shadowMap.needsUpdate=true};
+  redraw();
+  const ro=new ResizeObserver(resize);ro.observe(host);resize();
+  requestAnimationFrame(frame);
+  document.fonts&&document.fonts.load('800 20px Overpass').then(()=>document.fonts.load('900 20px Overpass')).then(redraw,()=>{});
+  return {highlight,rebuild:redraw,
+    step(){if(built!==(S.step<5?'main':'five'))redraw();else visible();look(boundsOf(),top?DIR.top:DIR.turn)},
+    lookWire(id){look(wireBox(id),null)},
+    lookEnd(id,i){const o=meshes.find(m=>m.id===id);if(!o)return;const e=i?o.B:o.A;look([e.x-11,e.y-7,e.x+11,e.y+9])},
+    _:{meshes:()=>meshes,TOP,proj,parts:()=>parts}};
+}
+try{
+  if(!self.THREE||!THREE.OrbitControls) throw new Error('library');
+  view3=start3D(); $('fail').hidden=true;
+}catch(err){
+  $('fail').textContent=err.message==='library'?'The 3D library did not load. Check your connection and reload. The wire list still works.':'This browser could not start 3D graphics. The wire list still works.';
+  $('tools').hidden=$('look').hidden=$('hint').hidden=true; console.error(err);
+}
+self.__board={all,check,text,get view(){return view3},S};
+}
+</script>
+</body>
+</html>
