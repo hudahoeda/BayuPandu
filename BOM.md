@@ -12,7 +12,7 @@ Shopee prices seen on 2027-01-01, some with a voucher.
 
 | Part | Model | Price (IDR) | Notes |
 | :-- | :-- | --: | :-- |
-| ESP32 starter kit | with ESP-32S board, 0.96" OLED, 830-point breadboard | see shop | Also gives wires, buttons, a passive buzzer, LEDs and 220R/1k/10k resistors. The board is an older ESP32, **not an S3**: it needs its own firmware build and pin map, not written yet. |
+| ESP32 starter kit | with ESP-32S board, 0.96" OLED, 830-point breadboard | see shop | Also gives wires, buttons, a passive buzzer, LEDs and 220R/1k/10k resistors. The board is an older ESP32, **not an S3**: build the firmware with `esp32kit` and wire it as in [kit-wiring.md](documentation/kit-wiring.md). |
 | Barometer | BMP280 module, pins already soldered | 13,523 | Power from 3V3. |
 | Motion sensor | GY-521 (MPU-6050) | 16,392 | Pins probably need soldering. Power from 3V3. |
 | GPS | GY-NEO6MV2 (NEO-6M) with antenna | 67,088 | Pins probably need soldering. |

@@ -1,5 +1,7 @@
 # Pinout: ESP32-S3
 
+The starter kit's older ESP32 uses other pins: see [kit-wiring.md](kit-wiring.md).
+
 BayuPandu runs on an **ESP32-S3**. The pin map in `firmware/src/config.h` uses
 only GPIOs that are free on every S3 module, so any S3 dev board works: the
 Espressif DevKitC-1 (N8, N8R8, N16R8), the common clones, or a bare

@@ -94,11 +94,12 @@ size_t formatHeader(char* out, size_t size, const Header& h) {
                           "HFRHWHARDWAREVERSION:%s\r\n"
                           "HFFTYFRTYPE:BayuPandu,BayuPandu\r\n"
                           "HFGPSRECEIVER:u-blox,NEO-6M,50,50000\r\n"
-                          "HFPRSPRESSALTSENSOR:MEAS,MS5611,25000\r\n"
+                          "HFPRSPRESSALTSENSOR:%s\r\n"
                           "HFALGALTGPS:GEO\r\n"
                           "HFALPALTPRESSURE:ISA\r\n",
                           kManufacturer, h.serial, h.date.day, h.date.month, h.date.year % 100,
-                          h.flightOfDay, p.pilot, p.gliderType, p.gliderId, h.firmware, h.hardware);
+                          h.flightOfDay, p.pilot, p.gliderType, p.gliderId, h.firmware, h.hardware,
+                          h.barometer);
     return finish(n, size);
 }
 

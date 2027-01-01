@@ -40,6 +40,7 @@ struct Header {
     const PilotInfo* pilot = nullptr;
     const char* firmware = "";
     const char* hardware = "";
+    const char* barometer = "MEAS,MS5611,25000";  // maker, model, highest altitude (m)
 };
 
 // Each returns the length written (excluding the terminator), or 0 when `size`

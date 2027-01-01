@@ -112,6 +112,7 @@ void FlightLogger::openFile() {
     h.pilot = &pilot;
     h.firmware = BAYUPANDU_VERSION;
     h.hardware = hardware;
+    h.barometer = barometer;
     if (!igc::formatHeader(header, sizeof(header), h) || !storage.writeFile(fileName, header)) {
         writeOk = false;
         return;

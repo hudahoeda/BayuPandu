@@ -30,6 +30,8 @@ public:
 
     // A 3-character id unique to this device, and what it runs on, for the header.
     void setDevice(const char* serial, const char* hardware);
+    // The barometer fitted, as "maker,model,highest altitude in m". MS5611 if not called.
+    void setBarometer(const char* text) { barometer = text; }
     // Checks the card, makes the flights folder and reads pilot.txt.
     bool initialize();
     // Call every loop; samples once a second.
@@ -69,5 +71,6 @@ private:
     igc::PilotInfo pilot;
     char serial[4] = "000";
     const char* hardware = "";
+    const char* barometer = igc::Header().barometer;
     char fileName[48] = "";
 };

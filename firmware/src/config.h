@@ -2,6 +2,9 @@
 
 #include <Arduino.h>
 
+#ifdef BAYUPANDU_KIT
+#include "kit/pins.h"
+#else
 // PINS: ESP32-S3, any module or dev board (documentation/pinout.md).
 // Every pin below is free on all S3 boards. Never used: 0, 3, 45, 46 (boot
 // straps), 19/20 (USB), 26-32 (SPI flash), 33-37 (octal PSRAM on N8R8/N16R8
@@ -38,6 +41,8 @@
 
 // SD CARD (SPI, shared with the display)
 #define PIN_SD_CS 15
+#define SD_CLOCK_HZ 20000000
+#endif  // BAYUPANDU_KIT
 
 // --- Other configurations ---
 #define SERIAL_BAUD_RATE 115200
@@ -57,7 +62,7 @@
 // Battery through a 2:1 divider into ADC1 (ADC2 is unusable while WiFi runs)
 #define BATTERY_PIN 1
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(BAYUPANDU_KIT)
 namespace PinCheck {
 constexpr bool reserved(int pin) {
     return pin == 0 || pin == 3 || pin == 45 || pin == 46 || pin == 19 || pin == 20 ||

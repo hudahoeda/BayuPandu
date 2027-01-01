@@ -7,6 +7,12 @@ All notable changes to BayuPandu are recorded here. Versions follow
 ## [Unreleased]
 
 ### Added
+- Starter kit build (`pio run -e esp32kit`) for the original ESP32 with a 0.96" OLED:
+  vario with sound, GPS, motion sensor and flight log on three small pages. It runs
+  with any part missing. Wiring and steps in `documentation/kit-wiring.md`. Not yet
+  tried on real parts.
+- Drivers for the BMP280/BME280, NMEA GPS modules and the MPU-6050, used by the kit
+  build. The ESP32-S3 build still has its placeholder sensors.
 - BayuPandu mark: a paraglider wing carried on wind lines, drawn as vector on the
   device and generated as SVG/PNG in `assets/brand/` (lockups, one-colour
   versions, favicon, social preview). The README header uses it.
@@ -37,6 +43,7 @@ All notable changes to BayuPandu are recorded here. Versions follow
   folder), and the replay's GPS carries the date from the IGC header.
 
 ### Changed
+- The IGC log names the barometer that is fitted instead of always an MS5611.
 - The firmware targets the ESP32-S3 (`pio run -e esp32s3`, any S3 board)
   instead of the ESP32-C3, whose pins could not fit the parts list. The C3 and
   `picsimlab` envs are gone, and `pio run` builds the S3 by default.

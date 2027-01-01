@@ -40,7 +40,7 @@ public:
     bool makeDir(const char* path) override { return mounted && (SD.exists(path) || SD.mkdir(path)); }
 
 private:
-    static constexpr uint32_t kClockHz = 20000000;
+    static constexpr uint32_t kClockHz = SD_CLOCK_HZ;
 
     bool put(const char* path, const char* buffer, const char* mode) {
         if (!mounted) return false;
